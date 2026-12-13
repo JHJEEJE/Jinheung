@@ -35,65 +35,125 @@ MSG_SEC = 12  # 안내 문구가 화면에 남아 있는 시간(초)
 
 st.markdown("""
 <style>
-.block-container{padding-top:3.2rem;max-width:1320px}
-.stApp,[data-testid="stAppViewContainer"],[data-testid="stSidebar"]{background:#ffffff!important;color:#1b1f24!important}
-.stApp p,.stApp label,.stApp h3,.stApp h4,.stApp li{color:#1b1f24}
-[data-testid="stVerticalBlockBorderWrapper"]>div{background:#ffffff}
-[data-testid="stExpander"] summary,[data-testid="stExpander"] details{background:#ffffff}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
-.chip{border-radius:999px;padding:3px 11px;font-size:13px;font-weight:600;border:1.5px solid transparent}
-.c-empty{background:#fff;border-color:#9aa3ad;color:#1b1f24}
-.c-eating{background:#3a4149;color:#fff}
-.c-reserved{background:#ffe3c4;border-color:#e8711c;color:#8a4300}
-.c-unsure{background:#fff;border:1.5px dashed #c62b2b;color:#8f1d1d}
-.c-battle{background:#f3e6ff;border-color:#8a3ffc;color:#5a1fb0}
-.c-mine{background:#fff;border:2.5px solid #1f5fd6;color:#1f5fd6}
-.c-wait{background:#fff6dc;border-color:#e3c46a;color:#7a5a00}
-.title{font-size:28px;font-weight:700;margin:0;line-height:1.25}
-.sub{color:#5b646e;font-size:14px}
-.dev{font-weight:700;font-size:15px;margin-bottom:2px}
-.map{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}
-.tbl{border:1px solid #d3d8de;border-radius:10px;padding:6px;background:#f6f7f9}
-.tbl.res{background:#fff6ec;border-color:#f3c79c}
-.tname{font-size:12px;font-weight:700;margin-bottom:4px}
-.tname em{font-style:normal;font-weight:600;color:#9a5200;margin-left:4px;font-size:11px}
-.tg{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.seat{border-radius:8px;padding:4px 2px;text-align:center;font-size:12px;line-height:1.2;border:1.5px solid transparent;min-height:38px}
-.seat b{display:block;font-size:13px}
-.seat small{font-size:10.5px}
-.s-empty{background:#fff;border-color:#9aa3ad}
-.s-eating{background:#3a4149;color:#fff}
-.s-reserved{background:#ffe3c4;border-color:#e8711c;color:#8a4300}
-.s-unsure{background:#fff;border:1.5px dashed #c62b2b;color:#8f1d1d}
-.s-battle{background:#f3e6ff;border-color:#8a3ffc;color:#5a1fb0}
-.seat.mine{box-shadow:0 0 0 2.5px #1f5fd6 inset}
-.seat.pick{outline:2.5px solid #1f8a4c;outline-offset:1px}
-.seat.chk{outline:2px dashed #c62b2b;outline-offset:1px}
-.kh{background:#15181c;color:#fff;border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
-.kh b{font-size:18px}
-.hh{background:#1f5fd6;color:#fff;border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
-.hh small{display:block;opacity:.85;font-size:11px}
-.url{background:#eef0f3;border-radius:8px;padding:5px 10px;font-size:12.5px;color:#5b646e}
-.qh{color:#e8711c;font-weight:700;font-size:20px;margin:6px 0}
-.qh small{font-size:13px;color:#5b646e;font-weight:500;margin-left:4px}
-.big{border-radius:12px;padding:12px 14px;margin:6px 0}
-.big .id{font-size:32px;font-weight:700;line-height:1}
-.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0}
-.trio div{background:#f6f7f9;border-radius:8px;padding:6px 8px;font-size:11.5px;color:#5b646e}
-.trio b{display:block;font-size:17px;color:#1b1f24}
-.trio .unk b{color:#7a5a00}
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
+:root{color-scheme:light}
+html,body,.stApp,.stApp button,.stApp input,.stApp textarea,[data-baseweb]{font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif!important}
+.block-container{padding-top:2.6rem;max-width:1360px}
+
+/* 바탕: 항상 밝게 (기기·브라우저 다크 모드 무시) */
+.stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"]{background:#f3f5f9!important;color:#1b2430!important}
+[data-testid="stSidebar"],[data-testid="stSidebarContent"]{background:#ffffff!important;border-right:1px solid #e6e9ef}
+header[data-testid="stHeader"]{background:transparent!important}
+header[data-testid="stHeader"] *,[data-testid="stToolbar"] *{color:#6b7480!important;fill:#6b7480}
+.stApp p,.stApp label,.stApp h1,.stApp h2,.stApp h3,.stApp h4,.stApp li,.stApp summary,[data-testid="stMarkdownContainer"]{color:#1b2430}
+[data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] *{color:#6b7480!important}
+hr{border-color:#e6e9ef!important}
+
+/* 기기 카드 */
+[class*="st-key-dev_"]{background:#ffffff!important;border:none!important;border-radius:24px!important;box-shadow:0 10px 30px rgba(20,32,56,.08),0 1px 3px rgba(20,32,56,.06);padding:18px 18px 20px!important}
+[class*="st-key-battle_"]{background:#faf7ff!important;border:1.5px solid #d9c7fb!important;border-radius:16px!important}
+[class*="st-key-tbl_"]{background:#f7f9fc!important;border:1px solid #e8ecf2!important;border-radius:16px!important;padding:8px 8px 10px!important}
+[class*="st-key-tbl_"][class*="_res"]{background:#fff8f1!important;border-color:#f7dcc0!important}
+.tlab{font-size:13px;font-weight:800;color:#1b2430;display:flex;align-items:center;justify-content:space-between;gap:4px;margin:0 0 12px;line-height:1.5}\n[class*="st-key-tbl_"] [data-testid="stHorizontalBlock"]{gap:6px!important}\n[class*="st-key-tbl_"]{gap:6px!important}
+.tlab span{font-size:10.5px;font-weight:700;border-radius:999px;padding:0 7px}
+.tlab.res span{color:#b45309;background:#ffe9d2}
+.dev{display:flex;align-items:center;gap:7px;font-weight:700;font-size:14px;color:#4b5563;margin:4px 0 8px}
+.dev:before{content:"";width:8px;height:8px;border-radius:50%;background:#2563eb}
+
+/* 머리 */
+.title{font-size:30px;font-weight:800;margin:0;line-height:1.25;letter-spacing:-.5px;color:#111827}
+.sub{color:#6b7480;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
+.chip{border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;border:1px solid transparent;display:inline-flex;align-items:center;gap:6px}
+.chip:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.85}
+.c-empty{background:#ffffff;border-color:#d5dbe3;color:#1b2430}
+.c-eating{background:#e8ecf2;color:#3d4756}
+.c-reserved{background:#fff1e1;border-color:#f6c58f;color:#9a4a00}
+.c-unsure{background:#fff7f7;border:1px dashed #e06464;color:#a12626}
+.c-battle{background:#f3ecff;border-color:#d9c7fb;color:#5a1fb0}
+.c-mine{background:#eaf1ff;border-color:#b9cffb;color:#1d4ed8}
+.c-wait{background:#fff8e1;border-color:#f3dd99;color:#7a5a00}
+
+/* 기기 상단 바 */
+.kh{background:#111827;color:#fff;border-radius:16px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+.kh b{font-size:18px;color:#fff}.kh span{color:#cbd5e1;font-weight:600}
+.hh{background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;border-radius:16px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 6px 16px rgba(37,99,235,.25)}
+.hh *{color:#fff!important}
+[class*="st-key-dev_hey"] .hh{margin-bottom:10px}.hh small{display:block;opacity:.85;font-size:11px}
+.url{background:#f1f3f7;border-radius:10px;padding:7px 12px;font-size:12.5px;color:#6b7480}
+.qh{color:#ea580c;font-weight:800;font-size:21px;margin:10px 0 6px}
+.qh small{font-size:13px;color:#6b7480;font-weight:500;margin-left:6px}
+.step{font-weight:800;font-size:15px;color:#111827;margin:14px 0 4px;display:flex;align-items:center;gap:8px}
+.step i{font-style:normal;width:22px;height:22px;border-radius:50%;background:#111827;color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+
+/* QR 큰 카드 */
+.big{border-radius:16px;padding:16px 18px;margin:8px 0;border:2px solid transparent}
+.big .id{font-size:34px;font-weight:800;line-height:1}
+.s-empty{background:#ffffff;border-color:#d5dbe3;color:#1b2430}
+.s-eating{background:#e8ecf2;color:#3d4756}
+.s-reserved{background:#fff1e1;border-color:#f0a35e;color:#9a4a00}
+.s-unsure{background:#fff7f7;border:2px dashed #e06464;color:#a12626}
+.s-battle{background:#f3ecff;border-color:#9b6bf2;color:#5a1fb0}
+
+/* 헤이영 요약 */
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 10px}
+.trio div{background:#f7f9fc;border:1px solid #e8ecf2;border-radius:14px;padding:9px 10px;font-size:11.5px;color:#6b7480}
+.trio b{display:block;font-size:20px;color:#111827;margin:2px 0}
+.trio .unk b{color:#b45309}
 .tt{font-size:13px;margin:0;padding-left:0;list-style:none}
-.tt li{padding:3px 6px;border-radius:6px}
-.tt li.now{background:#e6eefc;font-weight:600}
+.tt li{padding:5px 8px;border-radius:8px}
+.tt li.now{background:#eaf1ff;font-weight:700}
 .tt li.past{opacity:.5}
-.log{list-style:none;margin:0;padding:0;max-height:340px;overflow:auto}
-.log li{display:grid;grid-template-columns:44px 62px 1fr;gap:8px;font-size:13px;padding:3px 0;border-bottom:1px solid #eef0f3}
-.src{font-size:11px;font-weight:700;border-radius:6px;text-align:center;color:#fff;height:fit-content}
-.src.k{background:#15181c}.src.h{background:#1f5fd6}.src.w{background:#e8711c}.src.s{background:#7b858f}
-.vs{text-align:center;font-size:18px;font-weight:700;margin:6px 0}
-.vs em{color:#c62b2b;font-style:normal;margin:0 10px}
-.total{font-size:15px;font-weight:700;margin:4px 0}
-.sideclock{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.vs{text-align:center;font-size:20px;font-weight:800;margin:8px 0}
+.vs em{color:#dc2626;font-style:normal;margin:0 12px}
+.total{font-size:17px;font-weight:800;margin:6px 0;color:#111827}
+.sideclock{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;color:#111827}
+
+/* 운영 기록 */
+.log{list-style:none;margin:0;padding:10px 14px;max-height:340px;overflow:auto;background:#fff;border-radius:18px;box-shadow:0 4px 16px rgba(20,32,56,.06)}
+.log li{display:grid;grid-template-columns:46px 64px 1fr;gap:8px;font-size:13px;padding:6px 0;border-bottom:1px solid #f0f2f5;color:#1b2430}
+.src{font-size:11px;font-weight:700;border-radius:999px;text-align:center;color:#fff;height:fit-content;padding:1px 0}
+.src.k{background:#111827}.src.h{background:#2563eb}.src.w{background:#ea580c}.src.s{background:#8a93a0}
+
+/* 버튼 */
+.stApp button{border-radius:12px!important}
+[data-testid="stBaseButton-secondary"],[data-testid="stPopover"] button{background:#ffffff!important;color:#1b2430!important;border:1.5px solid #d5dbe3!important}
+[data-testid="stBaseButton-secondary"] *,[data-testid="stPopover"] button *{color:#1b2430!important}
+[data-testid="stBaseButton-secondary"]:hover{border-color:#2563eb!important}
+[data-testid="stBaseButton-primary"]{background:#2563eb!important;border:1.5px solid #2563eb!important;box-shadow:0 4px 12px rgba(37,99,235,.25)}
+[data-testid="stBaseButton-primary"] *{color:#ffffff!important;font-weight:700}
+[data-testid="stBaseButton-primary"]:disabled,[data-testid="stBaseButton-secondary"]:disabled{opacity:1;background:#f3f5f9!important;border-color:#e3e7ed!important;box-shadow:none}
+[data-testid="stBaseButton-primary"]:disabled *,[data-testid="stBaseButton-secondary"]:disabled *{color:#9aa3ae!important}
+/* 메뉴 칩 */
+[data-testid="stButtonGroup"] button{background:#ffffff!important;border:1.5px solid #dde2e8!important;border-radius:999px!important}
+[data-testid="stButtonGroup"] button *{color:#1b2430!important}
+[data-testid="stButtonGroup"] button:hover{border-color:#2563eb!important;background:#f5f8ff!important}
+/* 라디오·셀렉트 */
+[data-baseweb="radio"]>div:first-child{background:#ffffff!important;border:2px solid #b8c0ca!important}
+[data-baseweb="radio"]:has(input:checked)>div:first-child{border:6px solid #2563eb!important}
+[data-baseweb="radio"]>div:first-child>div{background:transparent!important}
+[data-baseweb="select"]>div{background:#ffffff!important;border:1.5px solid #d5dbe3!important;border-radius:12px!important}
+[data-baseweb="select"] *{color:#1b2430!important}
+[data-baseweb="select"] svg{fill:#6b7480!important}
+[data-baseweb="popover"] ul,[data-baseweb="popover"] li,[data-baseweb="menu"]{background:#ffffff!important;color:#1b2430!important}
+[data-baseweb="popover"] li:hover{background:#eaf1ff!important}
+[data-testid="stPopoverBody"]{background:#ffffff!important;color:#1b2430!important}
+/* 안내 상자 */
+[data-testid="stAlertContainer"]{border:1px solid transparent;border-radius:14px!important}
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]){background:#eef4ff!important;border-color:#cddcfb}
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]){background:#ecf8f1!important;border-color:#bfe6cf}
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]){background:#fff8e6!important;border-color:#f3dd99}
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]){background:#fff1f1!important;border-color:#f6c9c9}
+[data-testid="stAlertContentInfo"],[data-testid="stAlertContentInfo"] *{color:#1e3a8a!important}
+[data-testid="stAlertContentSuccess"],[data-testid="stAlertContentSuccess"] *{color:#14532d!important}
+[data-testid="stAlertContentWarning"],[data-testid="stAlertContentWarning"] *{color:#6b4e00!important}
+[data-testid="stAlertContentError"],[data-testid="stAlertContentError"] *{color:#8f1d1d!important}
+/* 펼침 상자·토스트 */
+[data-testid="stExpander"] details{background:#ffffff!important;border:1px solid #e6e9ef!important;border-radius:14px!important}
+[data-testid="stExpander"] summary,[data-testid="stExpander"] summary *{background:#ffffff!important;color:#1b2430!important}
+[data-testid="stExpander"] svg{fill:#6b7480!important}
+[data-testid="stToast"]{background:#ffffff!important;color:#1b2430!important;border:1px solid #e6e9ef;border-radius:14px!important;box-shadow:0 8px 24px rgba(20,32,56,.12)}
+[data-testid="stToast"] *{color:#1b2430!important}
 </style>
 """, unsafe_allow_html=True)
 
@@ -262,11 +322,11 @@ def cls_now(S, uid):
 
 def short(S, s, me):
     if s["status"] == "unsure":
-        return "확인필요"
+        return "확인"
     if s["check"]:
         return "확인중"
     if s["status"] == "reserved":
-        return ("나 " if s["by"] == me else "") + "~" + T(s["until"])
+        return ("나 " if s["by"] == me else "") + T(s["until"])
     if s["by"] == me and s["status"] != "empty":
         return "나"
     if s["status"] == "eating":
@@ -276,40 +336,47 @@ def short(S, s, me):
     return ""
 
 
-SEAT_STYLE = {  # 배경, 테두리, 글자 (밝은 화면에서 항상 읽히도록 색을 고정)
-    "empty": ("#ffffff", "#9aa3ad", "#1b1f24"),
-    "eating": ("#3a4149", "#3a4149", "#ffffff"),
-    "reserved": ("#ffe3c4", "#e8711c", "#8a4300"),
-    "unsure": ("#ffffff", "#c62b2b", "#8f1d1d"),
-    "battle": ("#f3e6ff", "#8a3ffc", "#5a1fb0"),
+SEAT_STYLE = {  # 배경, 테두리, 글자 (어떤 화면 설정에서도 읽히도록 색을 고정)
+    "empty": ("#ffffff", "#d5dbe3", "#1b2430"),
+    "eating": ("#e8ecf2", "#e8ecf2", "#3d4756"),
+    "reserved": ("#fff1e1", "#f0a35e", "#9a4a00"),
+    "unsure": ("#fff7f7", "#e06464", "#a12626"),
+    "battle": ("#f3ecff", "#9b6bf2", "#5a1fb0"),
 }
 
 
 def seat_grid(S, me, mode, pickable, picked):
-    """좌석 24석을 버튼으로 그린다. pickable에 든 자리만 누를 수 있고, 누르면 고르거나 푼다."""
+    """처음 배치도 모양(테이블 6개 · 3열, 테이블마다 2×2 좌석) 그대로 좌석을 눌러 고르게 한다.
+    pickable에 든 자리만 누를 수 있고, 누르면 고르고 다시 누르면 푼다."""
     css = []
-    for t in TABLES:
-        with st.container(border=True):
-            st.markdown(f"**{t}** · 예약석" if t in RES else f"**{t}**")
-            row = st.columns(4)
-            for i in range(4):
-                sid = f"{t}{i + 1}"
-                s = S["seats"][sid]
-                bg, bd, fg = SEAT_STYLE.get(s["status"], SEAT_STYLE["empty"])
-                if s["by"] == me and s["status"] != "empty":
-                    bd = "#1f5fd6"
-                sel = sid in picked
-                if sel:
-                    bg, bd, fg = "#d9f2e3", "#1f8a4c", "#14532d"
-                tail = short(S, s, me)
-                label = f"{'✓ ' if sel else ''}{sid}" + (f"\n{tail}" if tail else "")
-                key = f"{mode}_{sid}"
-                row[i].button(label, key=key, on_click=cb_pick, args=(mode, sid),
-                              disabled=not (sel or pickable(sid)), width="stretch")
-                css.append(f".st-key-{key} button{{background:{bg}!important;border:2px solid {bd}!important;"
-                           f"min-height:58px;padding:2px 0;font-weight:700;font-size:13px;line-height:1.25}}"
-                           f".st-key-{key} button *{{color:{fg}!important}}"
-                           f".st-key-{key} button:disabled{{opacity:1!important;background:{bg}!important}}")
+    cols = st.columns(3, gap="small")
+    for n, t in enumerate(TABLES):
+        with cols[n % 3]:
+            with st.container(border=True, key=f"tbl_{mode}_{t}" + ("_res" if t in RES else "")):
+                html(f'<div class="tlab{" res" if t in RES else ""}">{t}{"<span>예약석</span>" if t in RES else ""}</div>')
+                for r in (0, 2):
+                    pair = st.columns(2, gap="small")
+                    for j in range(2):
+                        sid = f"{t}{r + j + 1}"
+                        s = S["seats"][sid]
+                        bg, bd, fg = SEAT_STYLE.get(s["status"], SEAT_STYLE["empty"])
+                        if s["by"] == me and s["status"] != "empty":
+                            bd = "#2563eb"
+                        sel = sid in picked
+                        if sel:
+                            bg, bd, fg = "#2563eb", "#2563eb", "#ffffff"
+                        tail = "✓" if sel else short(S, s, me)
+                        label = sid + (f"\n{tail}" if tail else "")
+                        key = f"{mode}_{sid}"
+                        pair[j].button(label, key=key, on_click=cb_pick, args=(mode, sid),
+                                       disabled=not (sel or pickable(sid)), width="stretch")
+                        css.append(f".stApp div.st-key-{key} button{{background:{bg}!important;border:2px {'dashed' if s['status'] == 'unsure' else 'solid'} {bd}!important;"
+                                   f"opacity:1!important;border-radius:10px!important;min-height:50px;padding:2px 0!important;line-height:1.15;"
+                                   f"box-shadow:0 1px 2px rgba(16,24,40,.06)}}"
+                                   f".stApp div.st-key-{key} button p,.stApp div.st-key-{key} button div{{font-size:12.5px!important;font-weight:700;letter-spacing:-.2px;"
+                                   f"white-space:pre-line!important;overflow:visible!important;text-overflow:clip!important;word-break:keep-all}}"
+                                   f".stApp div.st-key-{key} button *{{color:{fg}!important}}"
+                                   f".stApp div.st-key-{key} button:not(:disabled):hover{{box-shadow:0 4px 10px rgba(37,99,235,.2)}}")
     html("<style>" + "".join(css) + "</style>")
 
 
@@ -354,11 +421,11 @@ def kiosk_view(S):
     res = next((s for s in S["seats"].values() if s["by"] == me and s["status"] == "reserved"), None)
     eat = [s for s in S["seats"].values() if s["by"] == me and s["status"] == "eating"]
     html('<div class="dev">키오스크</div>')
-    with st.container(border=True):
+    with st.container(border=True, key="dev_kiosk"):
         html(f'<div class="kh"><b>진흥관 학생식당</b><span>{T(S["now"])}</span></div>')
-        st.markdown("**1 · 메뉴 고르기**")
+        html('<div class="step"><i>1</i>메뉴 고르기</div>')
         fmt = lambda k: f"{core.MENU_BY_ID[k]['name']} {core.MENU_BY_ID[k]['price']:,}"
-        st.pills("메뉴", [m["id"] for m in MENU if not m["side"]], key="pick_main",
+        st.pills("메뉴", [m["id"] for m in MENU if not m["side"]], key="pick_main", label_visibility="collapsed",
                  on_change=cb_add_menu, args=("pick_main",), format_func=fmt)
         st.pills("사이드", [m["id"] for m in MENU if m["side"]], key="pick_side",
                  on_change=cb_add_menu, args=("pick_side",), format_func=fmt)
@@ -368,7 +435,7 @@ def kiosk_view(S):
             c1, c2 = st.columns([3, 1], vertical_alignment="center")
             c1.markdown(" · ".join(f"{core.MENU_BY_ID[k]['name']} ×{q}" for k, q in cart.items()))
             c2.button("비우기", on_click=cb_clear_cart, key="cart_clear", width="stretch")
-        st.markdown("**2 · 자리 고르기**")
+        html('<div class="step"><i>2</i>자리 고르기</div>')
         if eat:
             st.info(f"{', '.join(s['id'] for s in eat)} 자리에서 식사 중이에요.")
         else:
@@ -380,7 +447,7 @@ def kiosk_view(S):
             if any(s["status"] == "unsure" for s in S["seats"].values()):
                 st.caption("점선 자리는 앉은 사람이 응답하지 않은 자리예요. 비어 있으면 골라서 앉아도 돼요.")
             st.caption("고른 자리: " + (", ".join(ss.k_pick) if ss.k_pick else "없음"))
-        st.markdown("**3 · 학생증 태그 후 결제**")
+        html('<div class="step"><i>3</i>학생증 태그 후 결제</div>')
         html(f'<div class="total">합계 {won(total)}</div>')
         st.button(f"{USERS[me]['name']} {USERS[me]['sid']} 결제하기", on_click=cb_checkout,
                   type="primary", width="stretch", disabled=bool(eat), key="pay")
@@ -392,7 +459,7 @@ def hey_view(S):
     u, info = S["users"][me], USERS[me]
     seats = S["seats"].values()
     html('<div class="dev">헤이영 앱</div>')
-    with st.container(border=True):
+    with st.container(border=True, key="dev_hey"):
         html(f'<div class="hh"><div><small>동국대학교 WISE</small><b>{info["name"]}</b> {info["sid"]}</div><span>{T(S["now"])}</span></div>')
         chk = next((s for s in seats if s["by"] == me and (s["check"] or s["status"] == "unsure")), None)
         if chk:
@@ -409,7 +476,7 @@ def hey_view(S):
             if not b["done"] and ss.get("battle_seen") != bid:
                 ss.battle_seen = bid
                 st.toast(f"{b['seat']} 자리 동시 예약! 가위바위보를 내주세요.")
-            with st.container(border=True):
+            with st.container(border=True, key="battle_hey"):
                 battle_box(S, "hey")
         cn = cls_now(S, me)
         nxt = next((c for c in today(S, me) if c["start"] > S["now"]), None)
@@ -495,7 +562,7 @@ def qr_view(S):
     show_battle = bool(b) and (me in players or (ss.qr_seat == b["seat"] and not b["done"]))
     seat = b["seat"] if show_battle else ss.qr_seat
     html('<div class="dev">좌석 QR 웹</div>')
-    with st.container(border=True):
+    with st.container(border=True, key="dev_qr"):
         html(f'<div class="url">jinheung-seat.kr/qr/<b>{seat}</b></div><div class="qh">진흥관 자리 체크<small>{USERS[me]["name"]}님</small></div>')
         if show_battle:
             battle_box(S, "qr")
