@@ -109,6 +109,21 @@ hr{border-color:#e6e9ef!important}
 .total{font-size:17px;font-weight:800;margin:6px 0;color:#111827}
 .sideclock{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;color:#111827}
 
+/* 예약 정지 카드 */
+.ban{background:#fff1f1;border:1.5px solid #f6c9c9;border-radius:16px;padding:14px 16px;margin:8px 0}
+.ban-h{display:flex;justify-content:space-between;align-items:center}
+.ban-h b{color:#b91c1c;font-size:17px}
+.ban-h em{font-style:normal;background:#dc2626;color:#fff;border-radius:999px;padding:3px 11px;font-size:13px;font-weight:700}
+.ban p{color:#7f1d1d;font-size:13.5px;margin:6px 0 8px}
+.ban-bar{height:8px;background:#fde2e2;border-radius:999px;overflow:hidden;margin-bottom:10px}
+.ban-bar i{display:block;height:100%;background:#ef4444;border-radius:999px}
+.ban-t{font-size:12.5px;font-weight:700;color:#991b1b;margin-bottom:4px}
+.ban ul{list-style:none;margin:0 0 8px;padding:0}
+.ban li{font-size:13px;color:#4b1d1d;padding:5px 0;border-top:1px dashed #f3c4c4}
+.ban li span{display:inline-block;width:86px;color:#9b5555}
+.ban li b{color:#b91c1c;margin-right:4px}
+.ban-ok{font-size:12.5px;color:#14532d;background:#ecf8f1;border-radius:10px;padding:7px 10px}
+
 /* 운영 기록 */
 .log{list-style:none;margin:0;padding:10px 14px;max-height:340px;overflow:auto;background:#fff;border-radius:18px;box-shadow:0 4px 16px rgba(20,32,56,.06)}
 .log li{display:grid;grid-template-columns:46px 64px 1fr;gap:8px;font-size:13px;padding:6px 0;border-bottom:1px solid #f0f2f5;color:#1b2430}
@@ -176,12 +191,6 @@ def show_msg(where):
     if not m or time.time() - m[2] > MSG_SEC:
         return
     {"ok": st.success, "bad": st.error, "info": st.info}.get(m[0], st.info)(m[1])
-
-
-def battle_seat_follow():
-    b = store.S["battle"]
-    if b and not b["done"]:
-        ss.qr_seat = ss.qr_last = b["seat"]
 
 
 # ---------------------------------------------------------------- 콜백
@@ -252,7 +261,6 @@ def do_hey(act, sid):
     say("hey", res)
     if res and res[0] != "bad":
         ss.h_sel = None
-    battle_seat_follow()
 
 
 def cb_hey(act):
@@ -385,7 +393,7 @@ def name(uid):
 
 
 def battle_box(S, where):
-    """가위바위보. 헤이영 카드와 좌석 QR 웹 양쪽에서 같은 판을 보여준다."""
+    """가위바위보. 동시에 예약한 두 학생의 헤이영 예약 화면에만 보여준다."""
     me, b = ss.persona, S["battle"]
     A, B = name(b["a"]), name(b["b"])
     st.markdown(f"**{b['seat']} 자리 동시 예약 · 가위바위보**")
@@ -470,7 +478,7 @@ def hey_view(S):
             a.button("아직 먹는 중", on_click=cb_respond, args=(chk["id"], True), key="r1", width="stretch", type="primary")
             b.button("다 먹었어요", on_click=cb_respond, args=(chk["id"], False), key="r2", width="stretch")
         b = S["battle"]
-        in_battle = bool(b) and me in (b["a"], b["b"]) and (not b["done"] or ss.get("view") == "hey")
+        in_battle = bool(b) and me in (b["a"], b["b"])
         if in_battle:
             bid = f"{b['seat']}-{b['a']}-{b['b']}"
             if not b["done"] and ss.get("battle_seen") != bid:
@@ -484,7 +492,12 @@ def hey_view(S):
         ns = "예약 정지" if u["banned"] else f"노쇼 {u['no_show']}/3"
         html(f"<b>{esc(state)}</b><br><span style='font-size:12.5px;color:#5b646e'>{ns} · 오늘 취소 {u['cancels']}/3</span>")
         if u["banned"]:
-            st.error("노쇼 3회로 7일 동안 예약할 수 없어요. 키오스크 주문과 자리 선택은 그대로 돼요.")
+            rows = "".join(f'<li><span>{esc(r["day"])}</span><b>{esc(r["seat"])}</b> 예약 · {esc(r["until"])} 만료까지 미도착</li>' for r in u["ns_log"][-3:])
+            html(f'<div class="ban"><div class="ban-h"><b>예약 정지 중</b><em>{u["ban_left"]}일 남음</em></div>'
+                 f'<p>노쇼가 3번 쌓여서 {core.BAN_DAYS}일 동안 헤이영 예약석(E·F)을 예약할 수 없어요.</p>'
+                 f'<div class="ban-bar"><i style="width:{100 * (core.BAN_DAYS - u["ban_left"]) / core.BAN_DAYS:.0f}%"></i></div>'
+                 f'<div class="ban-t">노쇼 기록 {u["no_show"]}/3</div><ul>{rows}</ul>'
+                 f'<div class="ban-ok">키오스크 주문 · 현장 빈자리(A~D) 선택 · 좌석 QR은 그대로 쓸 수 있어요.</div></div>')
         elif u["no_show"] == 2:
             st.warning("노쇼 2회예요. 한 번 더 늦으면 7일 동안 예약이 정지돼요.")
         with st.expander(f"오늘 시간표 ({S['day']})"):
@@ -503,7 +516,7 @@ def hey_view(S):
              f'<div class="unk">줄 대기시간<b>미측정</b>결제·배식 줄</div></div>')
         res = next((s for s in seats if s["by"] == me and s["status"] == "reserved"), None)
         eat = [s for s in seats if s["by"] == me and s["status"] == "eating"]
-        hopts = [] if (res or eat or in_battle) else [sid for sid in SEAT_IDS if sid[0] in RES and S["seats"][sid]["status"] == "empty"]
+        hopts = [] if (res or eat or in_battle or u["banned"]) else [sid for sid in SEAT_IDS if sid[0] in RES and S["seats"][sid]["status"] == "empty"]
         if ss.get("h_sel") not in hopts:
             ss.h_sel = None
         seat_grid(S, me, "h", lambda sid: sid in hopts, [ss.h_sel] if ss.get("h_sel") else [])
@@ -529,7 +542,9 @@ def hey_view(S):
             with store.lock:
                 c = store.can_reserve(me)
             opts = hopts
-            if not c["ok"]:
+            if u["banned"]:
+                pass
+            elif not c["ok"]:
                 st.warning(c["msg"])
             elif opts:
                 st.caption("예약석(E·F)의 빈자리를 눌러 고르세요. " + (f"선택: {ss.h_sel}" if ss.get("h_sel") else "아직 고르지 않았어요."))
@@ -557,16 +572,10 @@ def hey_view(S):
 
 def qr_view(S):
     me = ss.persona
-    b = S["battle"]
-    players = (b["a"], b["b"]) if b else ()
-    show_battle = bool(b) and (me in players or (ss.qr_seat == b["seat"] and not b["done"]))
-    seat = b["seat"] if show_battle else ss.qr_seat
+    seat = ss.qr_seat
     html('<div class="dev">좌석 QR 웹</div>')
     with st.container(border=True, key="dev_qr"):
         html(f'<div class="url">jinheung-seat.kr/qr/<b>{seat}</b></div><div class="qh">진흥관 자리 체크<small>{USERS[me]["name"]}님</small></div>')
-        if show_battle:
-            battle_box(S, "qr")
-            return
         s = S["seats"][seat]
         whos = lambda by: "내가" if by == me else ("다른 학생이" if by == "npc" else USERS[by]["name"] + "님이")
         detail = "지금 아무도 쓰지 않는 자리예요"

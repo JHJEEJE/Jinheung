@@ -64,7 +64,11 @@ USERS = {
     "je": {"name": "지은", "sid": "2022211847",
            "tt": every({"name": "회계원리", "room": "B205", "start": 660, "end": 735})},
     "dy": {"name": "도윤", "sid": "2020217719", "tt": every(None)},
+    "jh": {"name": "준호", "sid": "2021219034", "tt": every(None)},  # 노쇼 3회로 예약 정지된 학생
 }
+BAN_DAYS = 7
+# 시연용: 준호의 지난 노쇼 기록 (날짜, 자리, 예약 만료 시각)
+JH_NOSHOW = [("12/8 (화)", "E2", "12:10"), ("12/10 (목)", "F1", "12:25"), ("12/11 (금)", "E4", "12:05")]
 UIDS = list(USERS)
 
 
@@ -99,7 +103,9 @@ def empty_seat(sid):
 def fresh(mode="demo", day=None):
     seats = {sid: empty_seat(sid) for sid in SEAT_IDS}
     users = {k: {"no_show": 2 if k == "dy" else 0, "banned": False, "cancels": 0,
-                 "order": None, "loc": "in", "consent": None} for k in UIDS}
+                 "order": None, "loc": "in", "consent": None, "ns_log": [], "ban_left": 0} for k in UIDS}
+    users["jh"].update(no_show=3, banned=True, ban_left=BAN_DAYS - 2, consent=True,
+                       ns_log=[{"day": d, "seat": st_, "until": u} for d, st_, u in JH_NOSHOW])
     k_min, k_day = kst_now()
     S = {"mode": mode, "now": 11 * 60 + 50, "day": day or "월", "seats": seats, "users": users,
          "clock": {"base": 11 * 60 + 50, "at": time.time(), "speed": 0.0},
@@ -224,9 +230,10 @@ class Store:
                     continue
                 u = S["users"][by]
                 u["no_show"] += 1
+                u["ns_log"].append({"day": f"오늘 ({S['day']})", "seat": s["id"], "until": T(until)})
                 t = f"{USERS[by]['name']}님 {s['id']} 예약 만료 {T(until)} → 자동 취소 → 세 화면 모두 {s['id']} 빈자리 · 노쇼 {u['no_show']}/3"
                 if u["no_show"] >= 3:
-                    u["banned"] = True
+                    u["banned"], u["ban_left"] = True, BAN_DAYS
                     t += " → 7일 예약 정지"
                 self.log("시스템", t)
             elif s["status"] == "eating":
@@ -281,7 +288,7 @@ class Store:
     def can_reserve(self, uid):
         S, u = self.S, self.S["users"][uid]
         if u["banned"]:
-            return {"ok": False, "msg": "노쇼 3회가 쌓여서 7일 동안 예약할 수 없어요."}
+            return {"ok": False, "msg": f"노쇼 3회로 예약이 정지됐어요. {u['ban_left']}일 뒤에 다시 예약할 수 있어요."}
         if u["cancels"] >= 3:
             return {"ok": False, "msg": "오늘 직접 취소를 3번 해서 내일부터 다시 예약할 수 있어요."}
         r = self.seat_of(uid, "reserved")
@@ -344,7 +351,7 @@ class Store:
             s["status"] = "battle"
             S["battle"] = {"seat": sid, "a": uid, "b": opp, "round": 1, "deadline": time.time() + 10,
                            "last": None, "done": None, "real": True, "picks": {}}
-            self.log("헤이영", f"{A}·{B}님이 서로 다른 기기에서 {sid}를 3초 안에 예약 → 두 사람 좌석 웹에 가위바위보 열림")
+            self.log("헤이영", f"{A}·{B}님이 서로 다른 기기에서 {sid}를 3초 안에 예약 → 두 사람 헤이영 예약 화면에 가위바위보 표시")
             return ("info", f"{B}님도 거의 같은 순간에 {sid}를 눌렀어요. 가위바위보로 정해요!")
         if not s or s["status"] != "empty" or sid[0] not in RES:
             return ("bad", "예약석(E·F)에서 빈자리를 골라주세요.")
@@ -383,7 +390,7 @@ class Store:
         S["battle"] = {"seat": sid, "a": uid, "b": opp, "round": 1, "deadline": time.time() + 10,
                        "last": None, "done": None, "real": False, "picks": {}}
         s["status"] = "battle"
-        self.log("헤이영", f"{A}님과 다른 학생이 {sid}를 1초 안에 동시에 예약 → 좌석 웹으로 가위바위보 링크 전송")
+        self.log("헤이영", f"{A}님과 다른 학생이 {sid}를 3초 안에 동시에 예약 → 헤이영 예약 화면에 가위바위보 표시")
         return ("info", f"다른 학생도 같은 순간에 {sid}를 눌렀어요. 가위바위보로 정해요!")
 
     # ---------- 가위바위보
@@ -403,7 +410,7 @@ class Store:
                     b["round"] += 1
                     b["picks"] = {}
                     b["deadline"] = time.time() + 10
-                    self.log("좌석 웹", f"{b['seat']} 가위바위보 {b['round'] - 1}판 비김 → 한 번 더")
+                    self.log("헤이영", f"{b['seat']} 가위바위보 {b['round'] - 1}판 비김 → 한 번 더")
                 else:
                     self.finish(b["a"] if BEATS[x] == y else b["b"], False)
             return
@@ -425,13 +432,13 @@ class Store:
         seat = self.S["seats"][b["seat"]]
         self.clear(seat)
         b["done"] = {"winner": winner, "loser": loser, "timeout": timeout}
-        self.log("좌석 웹", f"가위바위보{' (시간 초과)' if timeout else ''} → {self.nim(winner)} 승리 / {self.nim(loser)}은 다른 자리 안내")
+        self.log("헤이영", f"가위바위보{' (시간 초과)' if timeout else ''} → {self.nim(winner)} 승리 / {self.nim(loser)}은 다른 자리 안내")
         if winner == "npc":
             until = self.S["now"] + HOLD_FREE
             seat.update(status="reserved", by="npc", since=self.S["now"], since_ts=time.time(), until=until, rule="공강")
-            self.log("좌석 웹", f"다른 학생이 {seat['id']} 예약 · 만료 {T(until)}")
+            self.log("헤이영", f"다른 학생이 {seat['id']} 예약 · 만료 {T(until)}")
         else:
-            self._reserve(winner, b["seat"], "좌석 웹")
+            self._reserve(winner, b["seat"], "헤이영")
 
     @locked
     def close_battle(self):
