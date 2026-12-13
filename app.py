@@ -43,7 +43,11 @@ html,body,.stApp,.stApp button,.stApp input,.stApp textarea,[data-baseweb]{font-
 /* 바탕: 항상 밝게 (기기·브라우저 다크 모드 무시) */
 .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"]{background:#f3f5f9!important;color:#1b2430!important}
 [data-testid="stSidebar"],[data-testid="stSidebarContent"]{background:#ffffff!important;border-right:1px solid #e6e9ef}
-header[data-testid="stHeader"]{background:transparent!important}
+header[data-testid="stHeader"]{background:transparent!important;pointer-events:none}
+header[data-testid="stHeader"] [data-testid="stExpandSidebarButton"],header[data-testid="stHeader"] button[kind="headerNoPadding"]{pointer-events:auto}
+[data-testid="stExpandSidebarButton"]{background:rgba(255,255,255,.9)!important;border-radius:999px!important;box-shadow:0 2px 8px rgba(20,32,56,.12)}
+/* 오른쪽 위 Share · Deploy · 실행 표시 숨김 */
+[data-testid="stToolbarActions"],[data-testid="stAppDeployButton"],[data-testid="stMainMenu"],[data-testid="stStatusWidget"],[data-testid="stDecoration"],.stAppDeployButton,#MainMenu{display:none!important}
 header[data-testid="stHeader"] *,[data-testid="stToolbar"] *{color:#6b7480!important;fill:#6b7480}
 .stApp p,.stApp label,.stApp h1,.stApp h2,.stApp h3,.stApp h4,.stApp li,.stApp summary,[data-testid="stMarkdownContainer"]{color:#1b2430}
 [data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] *{color:#6b7480!important}
