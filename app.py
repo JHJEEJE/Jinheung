@@ -13,7 +13,7 @@ import core
 from core import HANDS, MENU, RES, SEAT_IDS, TABLES, UIDS, USERS, T, hand, won
 
 st.set_page_config(page_title="진흥관 학생식당 좌석 서비스", page_icon="🍚", layout="wide",
-                   initial_sidebar_state="expanded")
+                   initial_sidebar_state="auto")
 
 
 @st.cache_resource
@@ -24,7 +24,7 @@ def get_store(version):
 store = get_store(core.APP_VERSION)
 ss = st.session_state
 ss.setdefault("persona", "hc")
-ss.setdefault("view", "all")
+ss.setdefault("view", "kiosk")
 ss.setdefault("msg", {})
 ss.setdefault("consent_ask", None)
 ss.setdefault("qr_seat", "A2")
@@ -124,6 +124,23 @@ hr{border-color:#e6e9ef!important}
 .ban li b{color:#b91c1c;margin-right:4px}
 .ban-ok{font-size:12.5px;color:#14532d;background:#ecf8f1;border-radius:10px;padding:7px 10px}
 
+/* 아래 탭 */
+.block-container{padding-bottom:120px!important}
+.st-key-bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:999990;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);
+  border-top:1px solid #e6e9ef;box-shadow:0 -6px 20px rgba(20,32,56,.06);padding:8px max(12px,calc(50% - 300px)) calc(8px + env(safe-area-inset-bottom))!important}
+.st-key-bottomnav [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:6px!important}
+.st-key-bottomnav [data-testid="stColumn"]{min-width:0!important;width:auto!important;flex:1 1 0!important}
+.st-key-bottomnav button{min-height:54px!important;padding:4px 2px!important;border-radius:14px!important;box-shadow:none!important}
+.st-key-bottomnav button p{white-space:pre-line!important;font-size:12.5px!important;line-height:1.25!important;font-weight:700}
+.st-key-bottomnav [data-testid="stBaseButton-secondary"]{border-color:transparent!important;background:transparent!important}
+.st-key-bottomnav [data-testid="stBaseButton-secondary"] *{color:#6b7480!important}
+@media (max-width:800px){.st-key-nav_all{display:none!important}
+  .st-key-bottomnav [data-testid="stColumn"]:has(.st-key-nav_all){display:none!important}}
+/* 좌석 배치도는 폰에서도 3열 · 2×2 유지 */
+[class*="st-key-grid_"] [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:8px!important}
+[class*="st-key-grid_"] [data-testid="stColumn"]{min-width:0!important;width:auto!important;flex:1 1 0!important}
+[class*="st-key-tbl_"] [data-testid="stHorizontalBlock"]{gap:6px!important}
+
 /* 운영 기록 */
 .log{list-style:none;margin:0;padding:10px 14px;max-height:340px;overflow:auto;background:#fff;border-radius:18px;box-shadow:0 4px 16px rgba(20,32,56,.06)}
 .log li{display:grid;grid-template-columns:46px 64px 1fr;gap:8px;font-size:13px;padding:6px 0;border-bottom:1px solid #f0f2f5;color:#1b2430}
@@ -174,7 +191,8 @@ hr{border-color:#e6e9ef!important}
 
 LABEL = {"empty": "빈자리", "eating": "식사중", "reserved": "예약중", "battle": "가위바위보 중", "unsure": "현장 확인 필요"}
 SRC_CLS = {"키오스크": "k", "헤이영": "h", "좌석 웹": "w", "시스템": "s"}
-VIEWS = {"all": "전체 화면", "kiosk": "키오스크", "hey": "헤이영 앱", "qr": "좌석 QR 웹"}
+VIEWS = {"kiosk": "키오스크", "hey": "헤이영 앱", "qr": "좌석 QR 웹", "all": "전체 화면"}
+NAV_ICON = {"kiosk": "🧾", "hey": "📱", "qr": "🔳", "all": "🖥️"}
 
 
 def html(x):
@@ -357,7 +375,8 @@ def seat_grid(S, me, mode, pickable, picked):
     """처음 배치도 모양(테이블 6개 · 3열, 테이블마다 2×2 좌석) 그대로 좌석을 눌러 고르게 한다.
     pickable에 든 자리만 누를 수 있고, 누르면 고르고 다시 누르면 푼다."""
     css = []
-    cols = st.columns(3, gap="small")
+    grid = st.container(key=f"grid_{mode}")
+    cols = grid.columns(3, gap="small")
     for n, t in enumerate(TABLES):
         with cols[n % 3]:
             with st.container(border=True, key=f"tbl_{mode}_{t}" + ("_res" if t in RES else "")):
@@ -636,7 +655,6 @@ def side_clock():
 
 with st.sidebar:
     st.markdown("### 시연 설정")
-    st.radio("보여줄 화면", list(VIEWS), key="view", format_func=VIEWS.get)
     st.radio("로그인한 학생", UIDS, key="persona", horizontal=True, on_change=cb_persona,
              format_func=lambda k: USERS[k]["name"])
     side_clock()
@@ -675,9 +693,19 @@ def main():
         st.markdown("#### 운영자 화면 · 실시간 기록")
         html(log_html(S))
     else:
-        _, mid, _ = st.columns([1, 2, 1])
+        _, mid, _ = st.columns([1, 1.7, 1])
         with mid:
             views[ss.view](S)
 
 
+def cb_view(v):
+    ss.view = v
+
+
 main()
+
+# 아래 탭: 눌러서 키오스크 · 헤이영 · 좌석 QR 화면을 하나씩 본다 (전체 화면은 노트북 시연용)
+with st.container(key="bottomnav"):
+    for col, (k, label) in zip(st.columns(len(VIEWS), gap="small"), VIEWS.items()):
+        col.button(f"{NAV_ICON[k]}\n{label}", key=f"nav_{k}", on_click=cb_view, args=(k,), width="stretch",
+                   type="primary" if ss.view == k else "secondary")
