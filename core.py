@@ -107,7 +107,7 @@ def fresh(mode="demo", day=None):
     if mode == "field":
         S["now"], S["day"] = k_min, k_day
         S["log"].append({"t": k_min, "src": "시스템",
-                         "text": f"현장 모드 · 실제 시각({k_day}요일 {T(k_min)})으로 시작해요. 가상 학생 없이 24석 모두 빈자리예요."})
+                         "text": f"현장 모드 · 실제 시각({k_day}요일 {T(k_min)}) · 24석 모두 빈자리에서 운영을 시작해요."})
         return S
 
     def npc(sid, since, leave="rnd"):
@@ -117,7 +117,7 @@ def fresh(mode="demo", day=None):
     npc("C2", 11 * 60 + 45); npc("D1", 11 * 60 + 30); npc("D4", 11 * 60 + 48); npc("E3", 11 * 60 + 42)
     seats["F2"].update(status="reserved", by="npc", until=11 * 60 + 53, since=11 * 60 + 48)
     S["log"].append({"t": S["now"], "src": "시스템",
-                     "text": f"시연 모드 · 점심 피크 직전 11:50부터 시작해요. 다른 학생들이 이미 8자리에서 식사 중이에요. ({S['day']}요일)"})
+                     "text": f"{S['day']}요일 11:50 · 다른 학생 8명이 식사 중이고 F2는 11:53까지 예약돼 있어요."})
     return S
 
 
@@ -142,6 +142,9 @@ class Store:
     def log(self, src, text):
         self.S["log"].insert(0, {"t": self.S["now"], "src": src, "text": text})
         del self.S["log"][80:]
+
+    def nim(self, by):
+        return "다른 학생" if by == "npc" else USERS[by]["name"] + "님"
 
     def who(self, by):
         return "다른 학생" if by == "npc" else USERS[by]["name"]
@@ -342,7 +345,7 @@ class Store:
             S["battle"] = {"seat": sid, "a": uid, "b": opp, "round": 1, "deadline": time.time() + 10,
                            "last": None, "done": None, "real": True, "picks": {}}
             self.log("헤이영", f"{A}·{B}님이 서로 다른 기기에서 {sid}를 3초 안에 예약 → 두 사람 좌석 웹에 가위바위보 열림")
-            return ("info", f"{B}님도 거의 같은 순간에 {sid}를 눌렀어요. 좌석 웹에서 가위바위보로 정해요!")
+            return ("info", f"{B}님도 거의 같은 순간에 {sid}를 눌렀어요. 가위바위보로 정해요!")
         if not s or s["status"] != "empty" or sid[0] not in RES:
             return ("bad", "예약석(E·F)에서 빈자리를 골라주세요.")
         r = self._reserve(uid, sid)
@@ -371,19 +374,17 @@ class Store:
         me = self.can_reserve(uid)
         if not me["ok"]:
             return ("bad", me["msg"])
-        opp = next((k for k in UIDS if k != uid and self.can_reserve(k)["ok"]), None)
-        if not opp:
-            return ("bad", "지금 같이 예약할 수 있는 다른 학생이 없어요.")
-        A, B = USERS[uid]["name"], USERS[opp]["name"]
+        opp = "npc"  # 같은 순간에 누른 다른 학생
+        A, B = USERS[uid]["name"], self.who(opp)
         if S["clash"] == "first":
             r = self._reserve(uid, sid)
-            self.log("헤이영", f"{A}·{B}님 {sid} 동시 예약 → 비교안: 서버에 먼저 도착한 {A}님 예약, {B}님은 다른 예약석 안내")
-            return ("ok", f"{B}님과 거의 동시에 눌렀지만 먼저 도착해서 {sid}를 예약했어요. {r['msg']}")
+            self.log("헤이영", f"{A}님·다른 학생 {sid} 동시 예약 → 비교안: 서버에 먼저 도착한 {A}님 예약, 다른 학생은 다른 예약석 안내")
+            return ("ok", f"다른 학생과 거의 동시에 눌렀지만 먼저 도착해서 {sid}를 예약했어요. {r['msg']}")
         S["battle"] = {"seat": sid, "a": uid, "b": opp, "round": 1, "deadline": time.time() + 10,
                        "last": None, "done": None, "real": False, "picks": {}}
         s["status"] = "battle"
-        self.log("헤이영", f"{A}·{B}님이 {sid}를 1초 안에 동시에 예약 → 좌석 웹으로 가위바위보 링크 전송")
-        return ("info", f"{B}님도 같은 순간에 {sid}를 눌렀어요. 좌석 웹에서 가위바위보로 정해요!")
+        self.log("헤이영", f"{A}님과 다른 학생이 {sid}를 1초 안에 동시에 예약 → 좌석 웹으로 가위바위보 링크 전송")
+        return ("info", f"다른 학생도 같은 순간에 {sid}를 눌렀어요. 가위바위보로 정해요!")
 
     # ---------- 가위바위보
     @locked
@@ -421,10 +422,16 @@ class Store:
         if not b or b["done"]:
             return
         loser = b["b"] if winner == b["a"] else b["a"]
-        self.clear(self.S["seats"][b["seat"]])
+        seat = self.S["seats"][b["seat"]]
+        self.clear(seat)
         b["done"] = {"winner": winner, "loser": loser, "timeout": timeout}
-        self.log("좌석 웹", f"가위바위보{' (시간 초과)' if timeout else ''} → {USERS[winner]['name']}님 승리 / {USERS[loser]['name']}님은 다른 자리 안내")
-        self._reserve(winner, b["seat"], "좌석 웹")
+        self.log("좌석 웹", f"가위바위보{' (시간 초과)' if timeout else ''} → {self.nim(winner)} 승리 / {self.nim(loser)}은 다른 자리 안내")
+        if winner == "npc":
+            until = self.S["now"] + HOLD_FREE
+            seat.update(status="reserved", by="npc", since=self.S["now"], since_ts=time.time(), until=until, rule="공강")
+            self.log("좌석 웹", f"다른 학생이 {seat['id']} 예약 · 만료 {T(until)}")
+        else:
+            self._reserve(winner, b["seat"], "좌석 웹")
 
     @locked
     def close_battle(self):
