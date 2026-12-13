@@ -17,11 +17,11 @@ st.set_page_config(page_title="진흥관 학생식당 좌석 서비스", page_ic
 
 
 @st.cache_resource
-def get_store():
+def get_store(version):
     return core.Store()
 
 
-store = get_store()
+store = get_store(core.APP_VERSION)
 ss = st.session_state
 ss.setdefault("persona", "hc")
 ss.setdefault("view", "all")

@@ -28,6 +28,7 @@ MENU = [
 ]
 MENU_BY_ID = {m["id"]: m for m in MENU}
 TABLES = ["A", "B", "C", "D", "E", "F"]
+APP_VERSION = "2026-12-14"  # 규칙·학생이 바뀌면 올려서 서버의 좌석 상태를 새로 만든다
 RES = {"E", "F"}  # 예약 전용 테이블
 SEAT_IDS = [f"{t}{i}" for t in TABLES for i in range(1, 5)]
 
