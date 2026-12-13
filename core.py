@@ -35,8 +35,8 @@ HANDS = {"scissors": ("가위", "✌️"), "rock": ("바위", "✊"), "paper": (
 BEATS = {"rock": "scissors", "scissors": "paper", "paper": "rock"}
 
 HOLD_FREE = 10    # 공강 예약: 예약 시각 + 10분에 만료
-OPEN_BEFORE = 5   # 수업 중: 끝나기 5분 전부터 예약 가능
-HOLD_AFTER = 10   # 수업 직전 예약: 수업 종료 + 10분에 만료
+OPEN_BEFORE = 30  # 수업 중: 끝나기 30분 전부터 예약 가능 (수업은 정각에 끝나지 않는 경우가 많음)
+HOLD_AFTER = 30   # 수업 직전 예약: 수업 종료 + 30분에 만료 (늦게 끝나는 수업 고려)
 CLASH_SEC = 3     # 다른 기기에서 3초 안에 같은 자리를 누르면 동시 예약
 ORDER_VALID = 60  # 좌석 QR 버튼은 주문 후 60분 안에만
 FAST = 0.5        # 자동 진행 속도: 2초 = 1분 (분/초)
@@ -448,7 +448,7 @@ class Store:
         if self.seat_of(uid, "eating"):
             return ("bad", "이미 식사 중인 자리가 있어요.")
         res = self.seat_of(uid, "reserved")
-        picks = [p for p in picks if p in S["seats"]][: 4 - (1 if res else 0)]
+        picks = [p for p in picks if p in S["seats"]]
         taken = [p for p in picks if S["seats"][p]["status"] not in ("empty", "unsure")]
         if taken:
             return ("bad", f"방금 다른 사람이 {', '.join(taken)} 자리를 가져갔어요. 다시 골라주세요.")

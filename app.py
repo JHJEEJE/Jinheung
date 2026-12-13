@@ -36,6 +36,10 @@ MSG_SEC = 12  # 안내 문구가 화면에 남아 있는 시간(초)
 st.markdown("""
 <style>
 .block-container{padding-top:3.2rem;max-width:1320px}
+.stApp,[data-testid="stAppViewContainer"],[data-testid="stSidebar"]{background:#ffffff!important;color:#1b1f24!important}
+.stApp p,.stApp label,.stApp h3,.stApp h4,.stApp li{color:#1b1f24}
+[data-testid="stVerticalBlockBorderWrapper"]>div{background:#ffffff}
+[data-testid="stExpander"] summary,[data-testid="stExpander"] details{background:#ffffff}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
 .chip{border-radius:999px;padding:3px 11px;font-size:13px;font-weight:600;border:1.5px solid transparent}
 .c-empty{background:#fff;border-color:#9aa3ad;color:#1b1f24}
@@ -126,7 +130,7 @@ def cb_persona():
     ss.consent_ask = None
     ss.msg = {}
     ss.h_sel = None
-    ss.k_sel = []
+    ss.k_pick = []
 
 
 def cb_new(mode, day=None):
@@ -134,8 +138,17 @@ def cb_new(mode, day=None):
     ss.msg = {}
     ss.consent_ask = None
     ss.h_sel = None
-    ss.k_sel = []
+    ss.k_pick = []
     ss.cart = {}
+
+
+def cb_pick(mode, sid):
+    """좌석 버튼을 누르면 고르고, 다시 누르면 푼다. 키오스크는 여러 자리, 헤이영은 예약석 한 자리."""
+    if mode == "k":
+        cur = list(ss.get("k_pick") or [])
+        ss.k_pick = [x for x in cur if x != sid] if sid in cur else cur + [sid]
+    else:
+        ss.h_sel = None if ss.get("h_sel") == sid else sid
 
 
 def cb_clash():
@@ -167,11 +180,11 @@ def cb_clear_cart():
 
 
 def cb_checkout():
-    res = store.checkout(ss.persona, dict(ss.get("cart", {})), list(ss.get("k_sel") or []))
+    res = store.checkout(ss.persona, dict(ss.get("cart", {})), list(ss.get("k_pick") or []))
     say("kiosk", res)
     if res[0] == "ok":
         ss.cart = {}
-        ss.k_sel = []
+        ss.k_pick = []
 
 
 def do_hey(act, sid):
@@ -263,24 +276,41 @@ def short(S, s, me):
     return ""
 
 
-def seat_map(S, me, picked=()):
-    out = ['<div class="map">']
+SEAT_STYLE = {  # 배경, 테두리, 글자 (밝은 화면에서 항상 읽히도록 색을 고정)
+    "empty": ("#ffffff", "#9aa3ad", "#1b1f24"),
+    "eating": ("#3a4149", "#3a4149", "#ffffff"),
+    "reserved": ("#ffe3c4", "#e8711c", "#8a4300"),
+    "unsure": ("#ffffff", "#c62b2b", "#8f1d1d"),
+    "battle": ("#f3e6ff", "#8a3ffc", "#5a1fb0"),
+}
+
+
+def seat_grid(S, me, mode, pickable, picked):
+    """좌석 24석을 버튼으로 그린다. pickable에 든 자리만 누를 수 있고, 누르면 고르거나 푼다."""
+    css = []
     for t in TABLES:
-        res = t in RES
-        out.append(f'<div class="tbl{" res" if res else ""}"><div class="tname">{t}{"<em>예약석</em>" if res else ""}</div><div class="tg">')
-        for i in range(1, 5):
-            s = S["seats"][f"{t}{i}"]
-            cls = f"seat s-{s['status']}"
-            if s["by"] == me:
-                cls += " mine"
-            if s["id"] in picked:
-                cls += " pick"
-            elif s["check"]:
-                cls += " chk"
-            out.append(f'<div class="{cls}"><b>{s["id"]}</b><small>{esc(short(S, s, me))}</small></div>')
-        out.append("</div></div>")
-    out.append("</div>")
-    return "".join(out)
+        with st.container(border=True):
+            st.markdown(f"**{t}** · 예약석" if t in RES else f"**{t}**")
+            row = st.columns(4)
+            for i in range(4):
+                sid = f"{t}{i + 1}"
+                s = S["seats"][sid]
+                bg, bd, fg = SEAT_STYLE.get(s["status"], SEAT_STYLE["empty"])
+                if s["by"] == me and s["status"] != "empty":
+                    bd = "#1f5fd6"
+                sel = sid in picked
+                if sel:
+                    bg, bd, fg = "#d9f2e3", "#1f8a4c", "#14532d"
+                tail = short(S, s, me)
+                label = f"{'✓ ' if sel else ''}{sid}" + (f"\n{tail}" if tail else "")
+                key = f"{mode}_{sid}"
+                row[i].button(label, key=key, on_click=cb_pick, args=(mode, sid),
+                              disabled=not (sel or pickable(sid)), width="stretch")
+                css.append(f".st-key-{key} button{{background:{bg}!important;border:2px solid {bd}!important;"
+                           f"min-height:58px;padding:2px 0;font-weight:700;font-size:13px;line-height:1.25}}"
+                           f".st-key-{key} button *{{color:{fg}!important}}"
+                           f".st-key-{key} button:disabled{{opacity:1!important;background:{bg}!important}}")
+    html("<style>" + "".join(css) + "</style>")
 
 
 def name(uid):
@@ -328,7 +358,7 @@ def kiosk_view(S):
         html(f'<div class="kh"><b>진흥관 학생식당</b><span>{T(S["now"])}</span></div>')
         st.markdown("**1 · 메뉴 고르기**")
         fmt = lambda k: f"{core.MENU_BY_ID[k]['name']} {core.MENU_BY_ID[k]['price']:,}"
-        st.pills("메뉴 (누를 때마다 1개씩 담겨요)", [m["id"] for m in MENU if not m["side"]], key="pick_main",
+        st.pills("메뉴", [m["id"] for m in MENU if not m["side"]], key="pick_main",
                  on_change=cb_add_menu, args=("pick_main",), format_func=fmt)
         st.pills("사이드", [m["id"] for m in MENU if m["side"]], key="pick_side",
                  on_change=cb_add_menu, args=("pick_side",), format_func=fmt)
@@ -343,15 +373,13 @@ def kiosk_view(S):
             st.info(f"{', '.join(s['id'] for s in eat)} 자리에서 식사 중이에요.")
         else:
             if res:
-                st.info(f"헤이영으로 예약한 {res['id']} 자리가 자동으로 배정돼요. 일행이 있으면 3자리까지 더 고를 수 있어요.")
+                st.info(f"헤이영으로 예약한 {res['id']} 자리가 자동으로 배정돼요. 같이 앉을 자리는 더 골라 주세요.")
             opts = [sid for sid in SEAT_IDS if S["seats"][sid]["status"] in ("empty", "unsure")]
-            mx = 4 - (1 if res else 0)
-            ss.k_sel = [x for x in (ss.get("k_sel") or []) if x in opts][:mx]
-            html(seat_map(S, me, ss.k_sel))
+            ss.k_pick = [x for x in (ss.get("k_pick") or []) if x in opts]
+            seat_grid(S, me, "k", lambda sid: sid in opts, ss.k_pick)
             if any(s["status"] == "unsure" for s in S["seats"].values()):
                 st.caption("점선 자리는 앉은 사람이 응답하지 않은 자리예요. 비어 있으면 골라서 앉아도 돼요.")
-            n = len(ss.k_sel) + (1 if res else 0)
-            st.pills(f"앉을 자리 · 일행 포함 최대 4자리 ({n}/4)", opts, selection_mode="multi", key="k_sel")
+            st.caption("고른 자리: " + (", ".join(ss.k_pick) if ss.k_pick else "없음"))
         st.markdown("**3 · 학생증 태그 후 결제**")
         html(f'<div class="total">합계 {won(total)}</div>')
         st.button(f"{USERS[me]['name']} {USERS[me]['sid']} 결제하기", on_click=cb_checkout,
@@ -406,7 +434,12 @@ def hey_view(S):
         st.markdown("**진흥관 식당 실시간 좌석**")
         html(f'<div class="trio"><div>현장 빈자리<b>{walk}석</b>A~D 바로 앉기</div><div>예약 가능<b>{resv}석</b>E·F 예약석</div>'
              f'<div class="unk">줄 대기시간<b>미측정</b>결제·배식 줄</div></div>')
-        html(seat_map(S, me, [ss.get("h_sel")] if ss.get("h_sel") else ()))
+        res = next((s for s in seats if s["by"] == me and s["status"] == "reserved"), None)
+        eat = [s for s in seats if s["by"] == me and s["status"] == "eating"]
+        hopts = [] if (res or eat or in_battle) else [sid for sid in SEAT_IDS if sid[0] in RES and S["seats"][sid]["status"] == "empty"]
+        if ss.get("h_sel") not in hopts:
+            ss.h_sel = None
+        seat_grid(S, me, "h", lambda sid: sid in hopts, [ss.h_sel] if ss.get("h_sel") else [])
         st.caption("빈자리가 많아도 결제·배식 줄은 길 수 있어요.")
 
         res = next((s for s in seats if s["by"] == me and s["status"] == "reserved"), None)
@@ -428,19 +461,23 @@ def hey_view(S):
         else:
             with store.lock:
                 c = store.can_reserve(me)
-            opts = [sid for sid in SEAT_IDS if sid[0] in RES and S["seats"][sid]["status"] == "empty"]
-            if ss.get("h_sel") not in opts:
-                ss.h_sel = None
+            opts = hopts
             if not c["ok"]:
                 st.warning(c["msg"])
             elif opts:
-                st.pills("예약할 자리 (E·F 예약석)", opts, key="h_sel")
+                st.caption("예약석(E·F)의 빈자리를 눌러 고르세요. " + (f"선택: {ss.h_sel}" if ss.get("h_sel") else "아직 고르지 않았어요."))
                 st.caption(c["msg"])
             else:
                 st.caption("지금 비어 있는 예약석이 없어요.")
             if c["ok"] and opts:
-                st.button("예약하기", on_click=cb_hey, args=("reserve",), key="hr", type="primary",
-                          disabled=not ss.get("h_sel"), width="stretch")
+                ss.clash_sel = store.S["clash"]
+                a, bb = st.columns(2)
+                a.button("예약하기", on_click=cb_hey, args=("reserve",), key="hr", type="primary",
+                         disabled=not ss.get("h_sel"), width="stretch")
+                bb.button("동시 예약 재현", on_click=cb_hey, args=("clash",), key="hclash", width="stretch",
+                          help="고른 예약석을 다른 학생이 같은 순간에 누른 상황")
+                st.radio("동시 예약 처리", ["rps", "first"], key="clash_sel", horizontal=True, on_change=cb_clash,
+                         format_func={"rps": "가위바위보", "first": "먼저 누른 사람"}.get)
         u_c = u["consent"]
         if u_c is not None and not ss.consent_ask:
             loc = ("캠퍼스 안" if u["loc"] == "in" else "캠퍼스 밖") if u_c else "꺼짐"
@@ -533,11 +570,6 @@ with st.sidebar:
                  format_func={"in": "캠퍼스 안", "out": "캠퍼스 밖"}.get)
     st.selectbox("QR을 찍은 자리", SEAT_IDS, key="qr_seat", on_change=cb_qr_seat,
                  format_func=lambda x: f"{x}" + (" (예약석)" if x[0] in RES else ""))
-    ss.clash_sel = store.S["clash"]
-    st.radio("동시 예약 처리", ["rps", "first"], key="clash_sel", on_change=cb_clash,
-             format_func={"rps": "가위바위보", "first": "먼저 누른 사람"}.get)
-    st.button("동시 예약 재현", on_click=cb_hey, args=("clash",), width="stretch",
-              help="헤이영에서 고른 예약석을 다른 학생이 같은 순간에 누른 상황")
     st.divider()
     with st.popover("처음부터 다시 시작", width="stretch"):
         day = st.selectbox("요일", core.DAYS, key="new_day")
